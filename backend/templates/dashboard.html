@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数据驾驶舱 - 互联网烂梗过滤器</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        
+        /* 顶部导航 */
+        .top-nav {
+            background: rgba(255,255,255,0.95);
+            border-radius: 16px;
+            padding: 16px 24px;
+            margin-bottom: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+        .nav-brand {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: #667eea;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .nav-links {
+            display: flex;
+            gap: 12px;
+        }
+        .nav-link {
+            padding: 8px 16px;
+            border-radius: 8px;
+            text-decoration: none;
+            color: #666;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+        .nav-link:hover {
+            background: #f0f0f0;
+            color: #667eea;
+        }
+        .nav-link.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        /* 页面标题 */
+        header {
+            text-align: center;
+            padding: 30px 0;
+            color: white;
+        }
+        header h1 {
+            font-size: 2.2rem;
+            margin-bottom: 8px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        header p {
+            font-size: 1rem;
+            opacity: 0.9;
+        }
+
+        /* 统计卡片 - 改为3列与图表对齐 */
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+
+        .stat-box {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            text-align: center;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            transition: transform 0.3s;
+        }
+        .stat-box:hover {
+            transform: translateY(-5px);
+        }
+        .stat-icon {
+            font-size: 2.5rem;
+            margin-bottom: 12px;
+        }
+        .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 4px;
+        }
+        .stat-label {
+            font-size: 0.9rem;
+            color: #6c757d;
+        }
+
+        /* 图表网格 - 2列与3个卡片对齐 */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+
+        .chart-card {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            min-height: 350px;
+        }
+
+        .chart-card h3 {
+            font-size: 1.1rem;
+            color: #495057;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .chart-container {
+            height: 260px;
+            position: relative;
+        }
+
+        /* 全宽卡片 */
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        /* 加载状态 */
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 200px;
+            color: #999;
+        }
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 12px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* 错误提示 */
+        .error-message {
+            text-align: center;
+            padding: 40px;
+            color: #dc3545;
+        }
+
+        /* 响应式 */
+        @media (max-width: 1200px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+            .stats-row {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        @media (max-width: 768px) {
+            .top-nav {
+                flex-direction: column;
+                gap: 12px;
+            }
+            .nav-links {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+            header h1 {
+                font-size: 1.6rem;
+            }
+            .stats-row {
+                grid-template-columns: 1fr;
+            }
+            .chart-card {
+                min-height: 280px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 顶部导航 -->
+        <nav class="top-nav">
+            <div class="nav-brand">
+                🛡️ 互联网烂梗过滤器
+            </div>
+            <div class="nav-links">
+                <a href="/" class="nav-link">📊 数据驾驶舱</a>
+                <a href="/manage" class="nav-link">📚 词库管理</a>
+                <a href="/whitelist" class="nav-link">📃 白名单</a>
+            </div>
+        </nav>
+
+        <!-- 页面标题 -->
+        <header>
+            <h1>📊 数据驾驶舱</h1>
+            <p>实时监控词库数据，智能分析趋势</p>
+        </header>
+
+        <!-- 统计卡片 - 3列与下方图表对齐 -->
+        <div class="stats-row" id="statsRow">
+            <div class="stat-box">
+                <div class="stat-icon">📚</div>
+                <div class="stat-value" id="totalMemes">-</div>
+                <div class="stat-label">总词库数</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-icon">📂</div>
+                <div class="stat-value" id="categoryCount">-</div>
+                <div class="stat-label">分类数量</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-icon">🛡️</div>
+                <div class="stat-value" id="whitelistCount">-</div>
+                <div class="stat-label">白名单数</div>
+            </div>
+        </div>
+
+        <!-- 图表区域 -->
+        <div class="dashboard-grid">
+            <!-- 分类统计 -->
+            <div class="chart-card">
+                <h3>📊 分类统计</h3>
+                <div class="chart-container" id="categoryChart">
+                    <div class="loading">
+                        <div class="spinner"></div>
+                        加载中...
+                    </div>
+                </div>
+            </div>
+
+            <!-- 每日趋势 -->
+            <div class="chart-card">
+                <h3>📈 每日新增趋势（最近14天）</h3>
+                <div class="chart-container" id="trendChart">
+                    <div class="loading">
+                        <div class="spinner"></div>
+                        加载中...
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 页脚 -->
+        <div style="text-align: center; padding: 40px 20px; color: rgba(255,255,255,0.7);">
+            <p>🛡️ 互联网烂梗过滤器 v1.3.4 | 让互联网回归清净</p>
+            <p style="margin-top: 8px; font-size: 0.85rem;">数据更新时间: <span id="updateTime">-</span></p>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = window.location.origin;
+
+        // HTML转义函数
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            loadDashboardData();
+            // 每30秒自动刷新
+            setInterval(loadDashboardData, 30000);
+        });
+
+        // 加载驾驶舱数据
+        async function loadDashboardData() {
+            try {
+                showLoading();
+                const response = await fetch(`${API_BASE}/api/dashboard`);
+                const data = await response.json();
+                renderDashboard(data);
+                document.getElementById('updateTime').textContent = new Date().toLocaleString();
+            } catch (error) {
+                console.error('加载数据失败:', error);
+                showError('加载数据失败，请稍后重试');
+            }
+        }
+
+        // 显示加载状态
+        function showLoading() {
+            const containers = ['categoryChart', 'trendChart'];
+            containers.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.innerHTML = `
+                        <div class="loading">
+                            <div class="spinner"></div>
+                            加载中...
+                        </div>
+                    `;
+                }
+            });
+        }
+
+        // 显示错误
+        function showError(message) {
+            const containers = ['categoryChart', 'trendChart'];
+            containers.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.innerHTML = `<div class="error-message">${message}</div>`;
+                }
+            });
+        }
+
+        // 渲染驾驶舱
+        function renderDashboard(data) {
+            // 更新统计卡片
+            updateStatCards(data);
+            
+            // 渲染图表
+            renderCategoryChart(data.category_stats);
+            renderTrendChart(data.daily_stats);
+        }
+
+        // 更新统计卡片
+        function updateStatCards(data) {
+            const total = data.total_memes || 0;
+            const categoryCount = Object.keys(data.category_stats || {}).length;
+            const whitelistCount = data.total_whitelist || 0;
+
+            document.getElementById('totalMemes').textContent = total;
+            document.getElementById('categoryCount').textContent = categoryCount;
+            document.getElementById('whitelistCount').textContent = whitelistCount;
+        }
+
+        // 渲染分类统计图表
+        function renderCategoryChart(stats) {
+            const container = document.getElementById('categoryChart');
+            if (!container) return;
+            
+            if (!stats || Object.keys(stats).length === 0) {
+                container.innerHTML = '<div style="text-align: center; padding: 40px; color: #999;"><div style="font-size: 3rem; margin-bottom: 10px;">📊</div><div>暂无分类数据</div></div>';
+                return;
+            }
+
+            const entries = Object.entries(stats).sort((a, b) => b[1] - a[1]).slice(0, 6);
+            const max = Math.max(...entries.map(e => e[1]), 1);
+
+            let html = '<div style="display: flex; align-items: flex-end; justify-content: space-around; height: 220px; gap: 15px; padding: 20px;">';
+            entries.forEach(([cat, count]) => {
+                const height = max > 0 ? (count / max * 160) : 0;
+                html += `
+                    <div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 80px; max-width: 120px;">
+                        <div style="width: 100%; height: ${Math.max(height, 4)}px; background: linear-gradient(180deg, #667eea 0%, #764ba2 100%); border-radius: 6px 6px 0 0; position: relative; transition: all 0.3s; box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);">
+                            <span style="position: absolute; top: -22px; left: 50%; transform: translateX(-50%); font-size: 0.8rem; font-weight: 700; color: #667eea; background: white; padding: 2px 6px; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">${count}</span>
+                        </div>
+                        <span style="font-size: 0.75rem; color: #555; text-align: center; word-break: break-all; max-width: 100%; line-height: 1.3; font-weight: 500;">${escapeHtml(cat)}</span>
+                    </div>
+                `;
+            });
+            html += '</div>';
+            container.innerHTML = html;
+        }
+
+        // 渲染趋势图
+        function renderTrendChart(dailyStats) {
+            const container = document.getElementById('trendChart');
+            if (!container || !dailyStats) return;
+
+            const entries = Object.entries(dailyStats).sort().slice(-14);
+            const max = Math.max(...entries.map(e => e[1]), 1);
+
+            let html = '<div style="display: flex; align-items: flex-end; justify-content: space-between; height: 200px; gap: 6px; padding: 0 4px;">';
+            entries.forEach(([date, count]) => {
+                const height = (count / max * 160);
+                const day = date.split('-')[2];
+                html += `
+                    <div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px;">
+                        <div style="width: 100%; height: ${Math.max(height, 4)}px; background: linear-gradient(180deg, #667eea 0%, #764ba2 100%); border-radius: 3px 3px 0 0;"></div>
+                        <span style="font-size: 0.6rem; color: #999;">${day}</span>
+                    </div>
+                `;
+            });
+            html += '</div>';
+            container.innerHTML = html;
+        }
+    </script>
+</body>
+</html>

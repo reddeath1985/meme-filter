@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>互联网烂梗过滤器</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="container">
+    <!-- 头部 -->
+    <header class="header">
+      <div class="logo">
+        <span class="logo-icon">🛡️</span>
+        <h1>烂梗过滤器</h1>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="enableToggle" checked>
+        <span class="slider"></span>
+      </label>
+    </header>
+
+    <!-- 统计信息 -->
+    <div class="stats">
+      <div class="stat-item">
+        <span class="stat-number" id="blockedCount">0</span>
+        <span class="stat-label">已过滤</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-number" id="memeCount">0</span>
+        <span class="stat-label">词库数量</span>
+      </div>
+    </div>
+
+    <!-- 过滤模式 -->
+    <div class="section">
+      <div class="section-header">
+        <h2>过滤模式</h2>
+      </div>
+      <div class="mode-options">
+        <label class="mode-option">
+          <input type="radio" name="filterMode" value="blur">
+          <div class="mode-card">
+            <span class="mode-icon">🔵</span>
+            <span class="mode-name">模糊</span>
+            <span class="mode-desc">隐藏内容</span>
+          </div>
+        </label>
+        <label class="mode-option">
+          <input type="radio" name="filterMode" value="highlight">
+          <div class="mode-card">
+            <span class="mode-icon">🟡</span>
+            <span class="mode-name">高亮</span>
+            <span class="mode-desc">标记内容</span>
+          </div>
+        </label>
+        <label class="mode-option">
+          <input type="radio" name="filterMode" value="replace">
+          <div class="mode-card">
+            <span class="mode-icon">🟢</span>
+            <span class="mode-name">替换</span>
+            <span class="mode-desc">自动替换</span>
+          </div>
+        </label>
+      </div>
+    </div>
+
+    <!-- 后端配置 -->
+    <div class="section">
+      <div class="section-header">
+        <h2>后端词库服务</h2>
+        <span class="badge" id="connectionStatus">未连接</span>
+      </div>
+      
+      <div class="remote-config">
+        <label class="checkbox-label">
+          <input type="checkbox" id="useRemote">
+          <span>使用远程词库</span>
+        </label>
+        
+        <div class="api-config" id="apiConfig" style="display: none;">
+          <input type="text" id="apiUrl" placeholder="http://1.202.82.212:54331" class="api-input">
+          <button class="btn-small" id="testConnection">连接</button>
+        </div>
+        
+        <div class="remote-info" id="remoteInfo" style="display: none;">
+          <span class="remote-count" id="remoteCount">0</span> 条词条
+          <span class="last-update" id="lastUpdate"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 本地词库 -->
+    <div class="section">
+      <div class="section-header">
+        <h2>本地词库</h2>
+        <button class="btn-icon" id="toggleMemeList">▼</button>
+      </div>
+      
+      <div class="add-meme">
+        <input type="text" id="newMeme" placeholder="烂梗词" maxlength="50">
+        <input type="text" id="replaceText" placeholder="替换词" maxlength="50">
+        <button class="btn-primary" id="addMeme">添加</button>
+      </div>
+
+      <div class="import-export">
+        <button class="btn-secondary btn-small" id="exportMemes">📤 导出</button>
+        <button class="btn-secondary btn-small" id="importMemes">📥 导入</button>
+        <input type="file" id="importFile" accept=".json" style="display: none;">
+      </div>
+
+      <div class="meme-list-container" id="memeListContainer">
+        <div class="meme-list" id="memeList"></div>
+        <div class="meme-list-empty" id="emptyMessage">暂无自定义词汇</div>
+      </div>
+    </div>
+
+    <!-- 底部按钮 -->
+    <div class="footer">
+      <button class="btn-secondary" id="resetStats">重置统计</button>
+      <button class="btn-secondary" id="refreshPage">刷新页面</button>
+    </div>
+
+    <!-- 提示 -->
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

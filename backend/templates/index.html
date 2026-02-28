@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>互联网烂梗过滤器 - 词库管理</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        
+        /* 顶部导航 */
+        .top-nav {
+            background: rgba(255,255,255,0.95);
+            border-radius: 16px;
+            padding: 16px 24px;
+            margin-bottom: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+        .nav-brand {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: #667eea;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .nav-links {
+            display: flex;
+            gap: 12px;
+        }
+        .nav-link {
+            padding: 8px 16px;
+            border-radius: 8px;
+            text-decoration: none;
+            color: #666;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+        .nav-link:hover {
+            background: #f0f0f0;
+            color: #667eea;
+        }
+        .nav-link.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        header { text-align: center; padding: 40px 0; color: white; }
+        header h1 { font-size: 2.5rem; margin-bottom: 10px; text-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+        header p { font-size: 1.1rem; opacity: 0.9; }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .stat-card {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            text-align: center;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: bold;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .stat-label { color: #666; margin-top: 8px; font-size: 0.95rem; }
+        .card {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            margin-bottom: 24px;
+        }
+        .card-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        }
+        .card-title { font-size: 1.2rem; font-weight: 600; }
+        .card-body { padding: 24px; }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 500;
+            cursor: pointer;
+            border: none;
+            transition: all 0.3s;
+            gap: 6px;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .btn-danger { background: #dc3545; color: white; }
+        .btn-secondary { background: #6c757d; color: white; }
+        .btn-sm { padding: 6px 12px; font-size: 0.85rem; }
+        .form-group { margin-bottom: 20px; }
+        .form-label { display: block; margin-bottom: 8px; font-weight: 500; }
+        .form-control {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            font-size: 1rem;
+        }
+        .form-control:focus { outline: none; border-color: #667eea; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 12px 16px; text-align: left; border-bottom: 1px solid #e9ecef; }
+        th { background: #f8f9fa; font-weight: 600; }
+        .tag {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+        .tag-primary { background: rgba(102, 126, 234, 0.1); color: #667eea; }
+        .tag-success { background: rgba(40, 167, 69, 0.1); color: #28a745; }
+        .tag-warning { background: rgba(255, 193, 7, 0.1); color: #ffc107; }
+        .actions { display: flex; gap: 8px; }
+        .empty-state { text-align: center; padding: 60px 20px; }
+        .empty-state-icon { font-size: 4rem; margin-bottom: 16px; opacity: 0.5; }
+        .empty-state-text { color: #6c757d; font-size: 1.1rem; }
+
+        /* 分页 */
+        .pagination {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            padding: 16px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            margin-top: 16px;
+        }
+        .pagination .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .page-info { font-size: 0.9rem; color: #666; font-weight: 500; }
+        .pagination .form-control { padding: 6px 12px; font-size: 0.9rem; width: auto; display: inline-block; margin: 0 8px; }
+
+        @media (max-width: 768px) {
+            .top-nav { flex-direction: column; gap: 12px; }
+            .nav-links { flex-wrap: wrap; justify-content: center; }
+            header h1 { font-size: 1.8rem; }
+            .stats-grid { grid-template-columns: 1fr; }
+            .form-row { grid-template-columns: 1fr; }
+            th, td { padding: 8px 12px; font-size: 0.9rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 顶部导航 -->
+        <nav class="top-nav">
+            <div class="nav-brand">
+                🛡️ 互联网烂梗过滤器
+            </div>
+            <div class="nav-links">
+                <a href="/" class="nav-link">📊 数据驾驶舱</a>
+                <a href="/manage" class="nav-link active">📚 词库管理</a>
+                <a href="/whitelist" class="nav-link">📃 白名单</a>
+            </div>
+        </nav>
+
+        <!-- 页面标题 -->
+        <header>
+            <h1>📚 词库管理</h1>
+            <p>管理烂梗词汇库，支持添加、编辑、删除操作</p>
+        </header>
+
+        <!-- 统计卡片 -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-number" id="totalMemes">-</div>
+                <div class="stat-label">总词库数</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="totalWhitelist">-</div>
+                <div class="stat-label">白名单域名</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="totalCategories">-</div>
+                <div class="stat-label">分类数量</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="apiStatus" style="font-size: 1.5rem;">✓</div>
+                <div class="stat-label">API 状态</div>
+            </div>
+        </div>
+
+        <!-- 词库管理卡片 -->
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title">📚 词库管理</span>
+            </div>
+            <div class="card-body">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">烂梗词汇</label>
+                        <input type="text" class="form-control" id="newWord" placeholder="输入要过滤的词汇，如：yyds">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">替换文本</label>
+                        <input type="text" class="form-control" id="newReplace" placeholder="输入替换文本，如：[永远的神]">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">分类</label>
+                    <select class="form-control" id="newCategory">
+                        <option value="缩写梗">缩写梗</option>
+                        <option value="抖音/快手梗">抖音/快手梗</option>
+                        <option value="微博/小红书梗">微博/小红书梗</option>
+                        <option value="游戏梗">游戏梗</option>
+                        <option value="抽象话">抽象话</option>
+                        <option value="自定义">自定义</option>
+                    </select>
+                </div>
+                <div style="display: flex; gap: 12px; margin-bottom: 20px;">
+                    <button class="btn btn-primary" onclick="addMeme()">➕ 添加词汇</button>
+                    <button class="btn btn-secondary" onclick="exportData()">📤 导出数据</button>
+                    <button class="btn btn-secondary" onclick="document.getElementById('importFile').click()">📥 导入数据</button>
+                    <input type="file" id="importFile" style="display: none;" accept=".json" onchange="importData(event)">
+                </div>
+                <div id="memesAlert"></div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>词汇</th>
+                                <th>替换文本</th>
+                                <th>分类</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="memesTable">
+                            <tr>
+                                <td colspan="4" class="empty-state">
+                                    <div class="empty-state-icon">📚</div>
+                                    <div class="empty-state-text">暂无词汇，请添加</div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div id="paginationContainer" style="margin-top: 20px;"></div>
+            </div>
+        </div>
+
+        <!-- 页脚 -->
+        <div style="text-align: center; padding: 40px 20px; color: rgba(255,255,255,0.7);">
+            <p>🛡️ 互联网烂梗过滤器 v1.3.4 | 让互联网回归清净</p>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = window.location.origin;
+        let memes = [];
+        let whitelist = [];
+
+        // 分页状态
+        let pagination = {
+            page: 1,
+            per_page: 10,
+            total: 0,
+            total_pages: 1
+        };
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            loadStats();
+            loadMemes();
+        });
+
+        // 加载统计数据
+        async function loadStats() {
+            try {
+                const response = await fetch(`${API_BASE}/api/stats`);
+                const data = await response.json();
+                
+                document.getElementById('totalMemes').textContent = data.memes_count;
+                document.getElementById('totalWhitelist').textContent = data.whitelist_count;
+                document.getElementById('totalCategories').textContent = data.categories.length;
+            } catch (error) {
+                console.error('加载统计数据失败:', error);
+            }
+        }
+
+        // 加载词库
+        async function loadMemes() {
+            try {
+                const response = await fetch(`${API_BASE}/api/admin/memes?page=${pagination.page}&per_page=${pagination.per_page}`);
+                const data = await response.json();
+                memes = data.memes;
+                pagination.total = data.total;
+                pagination.total_pages = data.total_pages;
+                renderMemes();
+                renderPagination();
+            } catch (error) {
+                console.error('加载词库失败:', error);
+                showAlert('memesAlert', '加载词库失败', 'error');
+            }
+        }
+
+        // 渲染词库表格
+        function renderMemes() {
+            const tbody = document.getElementById('memesTable');
+            
+            if (memes.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="4" class="empty-state">
+                            <div class="empty-state-icon">📚</div>
+                            <div class="empty-state-text">暂无词汇，请添加</div>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            tbody.innerHTML = memes.map((meme) => `
+                <tr>
+                    <td>${escapeHtml(meme.word)}</td>
+                    <td>${escapeHtml(meme.replace || '[已过滤]')}</td>
+                    <td><span class="tag tag-primary">${escapeHtml(meme.category || '未分类')}</span></td>
+                    <td>
+                        <div class="actions">
+                            <button class="btn btn-sm btn-danger" onclick="deleteMeme('${escapeHtml(meme.word)}')">删除</button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // 渲染分页
+        function renderPagination() {
+            const container = document.getElementById('paginationContainer');
+            if (!container) return;
+
+            if (pagination.total_pages <= 1) {
+                container.innerHTML = '';
+                return;
+            }
+
+            container.innerHTML = `
+                <div class="pagination">
+                    <button class="btn btn-sm btn-secondary" ${pagination.page <= 1 ? 'disabled' : ''} onclick="changePage(${pagination.page - 1})">上一页</button>
+                    <span class="page-info">第 ${pagination.page} / ${pagination.total_pages} 页 (共 ${pagination.total} 条)</span>
+                    <select class="form-control" style="width: auto;" onchange="changePerPage(this.value)">
+                        <option value="10" ${pagination.per_page == 10 ? 'selected' : ''}>10条/页</option>
+                        <option value="20" ${pagination.per_page == 20 ? 'selected' : ''}>20条/页</option>
+                        <option value="50" ${pagination.per_page == 50 ? 'selected' : ''}>50条/页</option>
+                    </select>
+                    <button class="btn btn-sm btn-secondary" ${pagination.page >= pagination.total_pages ? 'disabled' : ''} onclick="changePage(${pagination.page + 1})">下一页</button>
+                </div>
+            `;
+        }
+
+        // 切换页码
+        function changePage(page) {
+            if (page < 1 || page > pagination.total_pages) return;
+            pagination.page = page;
+            loadMemes();
+        }
+
+        // 切换每页数量
+        function changePerPage(perPage) {
+            pagination.per_page = parseInt(perPage);
+            pagination.page = 1;
+            loadMemes();
+        }
+
+        // 添加词汇
+        async function addMeme() {
+            const word = document.getElementById('newWord').value.trim();
+            const replace = document.getElementById('newReplace').value.trim();
+            const category = document.getElementById('newCategory').value;
+            
+            if (!word) {
+                showAlert('memesAlert', '请输入词汇', 'error');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/admin/memes`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ word, replace, category })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    showAlert('memesAlert', '添加成功', 'success');
+                    document.getElementById('newWord').value = '';
+                    document.getElementById('newReplace').value = '';
+                    loadMemes();
+                    loadStats();
+                } else {
+                    showAlert('memesAlert', data.error || '添加失败', 'error');
+                }
+            } catch (error) {
+                console.error('添加词库失败:', error);
+                showAlert('memesAlert', '添加失败', 'error');
+            }
+        }
+
+        // 删除词汇
+        async function deleteMeme(word) {
+            if (!confirm(`确定要删除 "${word}" 吗？`)) return;
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/admin/memes?word=${encodeURIComponent(word)}`, {
+                    method: 'DELETE'
+                });
+                
+                if (response.ok) {
+                    showAlert('memesAlert', '删除成功', 'success');
+                    loadMemes();
+                    loadStats();
+                } else {
+                    showAlert('memesAlert', '删除失败', 'error');
+                }
+            } catch (error) {
+                console.error('删除词库失败:', error);
+                showAlert('memesAlert', '删除失败', 'error');
+            }
+        }
+
+        // 导出数据
+        async function exportData() {
+            try {
+                const response = await fetch(`${API_BASE}/api/export`);
+                const data = await response.json();
+                
+                const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `meme-filter-backup-${new Date().toISOString().split('T')[0]}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            } catch (error) {
+                console.error('导出失败:', error);
+                alert('导出失败');
+            }
+        }
+
+        // 导入数据
+        async function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            try {
+                const text = await file.text();
+                const data = JSON.parse(text);
+                
+                const response = await fetch(`${API_BASE}/api/import`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                
+                if (response.ok) {
+                    alert('导入成功');
+                    loadMemes();
+                    loadStats();
+                } else {
+                    alert('导入失败');
+                }
+            } catch (error) {
+                console.error('导入失败:', error);
+                alert('导入失败: ' + error.message);
+            }
+            
+            event.target.value = '';
+        }
+
+        // 显示提示
+        function showAlert(containerId, message, type) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = `<div class="alert alert-${type}">${message}</div>`;
+            setTimeout(() => {
+                container.innerHTML = '';
+            }, 3000);
+        }
+
+        // HTML转义
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>

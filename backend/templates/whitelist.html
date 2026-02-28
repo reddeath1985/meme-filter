@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>白名单管理 - 互联网烂梗过滤器</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        
+        /* 顶部导航 */
+        .top-nav {
+            background: rgba(255,255,255,0.95);
+            border-radius: 16px;
+            padding: 16px 24px;
+            margin-bottom: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+        .nav-brand {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: #667eea;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .nav-links {
+            display: flex;
+            gap: 12px;
+        }
+        .nav-link {
+            padding: 8px 16px;
+            border-radius: 8px;
+            text-decoration: none;
+            color: #666;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+        .nav-link:hover {
+            background: #f0f0f0;
+            color: #667eea;
+        }
+        .nav-link.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        header { text-align: center; padding: 40px 0; color: white; }
+        header h1 { font-size: 2.5rem; margin-bottom: 10px; text-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+        header p { font-size: 1.1rem; opacity: 0.9; }
+
+        .card {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            margin-bottom: 24px;
+        }
+        .card-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        }
+        .card-title { font-size: 1.2rem; font-weight: 600; }
+        .card-body { padding: 24px; }
+
+        .form-group { margin-bottom: 20px; }
+        .form-label { display: block; margin-bottom: 8px; font-weight: 500; }
+        .form-control {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            font-size: 1rem;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 500;
+            cursor: pointer;
+            border: none;
+            transition: all 0.3s;
+            gap: 6px;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .btn-danger { background: #dc3545; color: white; }
+
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 12px 16px; text-align: left; border-bottom: 1px solid #e9ecef; }
+        th { background: #f8f9fa; font-weight: 600; }
+        .empty-state { text-align: center; padding: 60px 20px; }
+        .empty-state-icon { font-size: 4rem; margin-bottom: 16px; opacity: 0.5; }
+        .empty-state-text { color: #6c757d; font-size: 1.1rem; }
+        .alert { padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; }
+        .alert-success { background: rgba(40, 167, 69, 0.1); color: #155724; }
+        .alert-error { background: rgba(220, 53, 69, 0.1); color: #721c24; }
+
+        @media (max-width: 768px) {
+            .top-nav { flex-direction: column; gap: 12px; }
+            .nav-links { flex-wrap: wrap; justify-content: center; }
+            header h1 { font-size: 1.8rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 顶部导航 -->
+        <nav class="top-nav">
+            <div class="nav-brand">
+                🛡️ 互联网烂梗过滤器
+            </div>
+            <div class="nav-links">
+                <a href="/" class="nav-link">📊 数据驾驶舱</a>
+                <a href="/manage" class="nav-link">📚 词库管理</a>
+                <a href="/whitelist" class="nav-link active">📃 白名单</a>
+            </div>
+        </nav>
+
+        <!-- 页面标题 -->
+        <header>
+            <h1>📃 白名单管理</h1>
+            <p>管理不需要过滤的域名白名单</p>
+        </header>
+
+        <!-- 白名单管理卡片 -->
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title">📃 白名单列表</span>
+            </div>
+            <div class="card-body">
+                <div class="form-row">
+                    <div class="form-group" style="flex: 1;">
+                        <label class="form-label">域名</label>
+                        <input type="text" class="form-control" id="newDomain" placeholder="输入域名，如：example.com 或 *.example.com">
+                    </div>
+                    <div class="form-group" style="display: flex; align-items: flex-end;">
+                        <button class="btn btn-primary" onclick="addDomain()">➕ 添加域名</button>
+                    </div>
+                </div>
+                <div id="whitelistAlert"></div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>域名</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="whitelistTable">
+                            <tr>
+                                <td colspan="2" class="empty-state">
+                                    <div class="empty-state-icon">📃</div>
+                                    <div class="empty-state-text">暂无白名单域名</div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- 页脚 -->
+        <div style="text-align: center; padding: 40px 20px; color: rgba(255,255,255,0.7);">
+            <p>🛡️ 互联网烂梗过滤器 v1.3.4 | 让互联网回归清净</p>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = window.location.origin;
+        let whitelist = [];
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            loadWhitelist();
+        });
+
+        // 加载白名单
+        async function loadWhitelist() {
+            try {
+                const response = await fetch(`${API_BASE}/api/admin/whitelist`);
+                const data = await response.json();
+                whitelist = data.whitelist;
+                renderWhitelist();
+            } catch (error) {
+                console.error('加载白名单失败:', error);
+            }
+        }
+
+        // 渲染白名单
+        function renderWhitelist() {
+            const tbody = document.getElementById('whitelistTable');
+            
+            if (whitelist.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="2" class="empty-state">
+                            <div class="empty-state-icon">📃</div>
+                            <div class="empty-state-text">暂无白名单域名</div>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            tbody.innerHTML = whitelist.map(domain => `
+                <tr>
+                    <td>${escapeHtml(domain)}</td>
+                    <td>
+                        <div class="actions">
+                            <button class="btn btn-danger" onclick="deleteDomain('${escapeHtml(domain)}')">删除</button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // 添加域名
+        async function addDomain() {
+            const domain = document.getElementById('newDomain').value.trim();
+            
+            if (!domain) {
+                showAlert('whitelistAlert', '请输入域名', 'error');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/admin/whitelist`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ domain })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    showAlert('whitelistAlert', '添加成功', 'success');
+                    document.getElementById('newDomain').value = '';
+                    loadWhitelist();
+                } else {
+                    showAlert('whitelistAlert', data.error || '添加失败', 'error');
+                }
+            } catch (error) {
+                console.error('添加域名失败:', error);
+                showAlert('whitelistAlert', '添加失败', 'error');
+            }
+        }
+
+        // 删除域名
+        async function deleteDomain(domain) {
+            if (!confirm(`确定要删除 "${domain}" 吗？`)) return;
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/admin/whitelist?domain=${encodeURIComponent(domain)}`, {
+                    method: 'DELETE'
+                });
+                
+                if (response.ok) {
+                    showAlert('whitelistAlert', '删除成功', 'success');
+                    loadWhitelist();
+                } else {
+                    showAlert('whitelistAlert', '删除失败', 'error');
+                }
+            } catch (error) {
+                console.error('删除域名失败:', error);
+                showAlert('whitelistAlert', '删除失败', 'error');
+            }
+        }
+
+        // 显示提示
+        function showAlert(containerId, message, type) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = `<div class="alert alert-${type}">${message}</div>`;
+            setTimeout(() => {
+                container.innerHTML = '';
+            }, 3000);
+        }
+
+        // HTML转义
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
